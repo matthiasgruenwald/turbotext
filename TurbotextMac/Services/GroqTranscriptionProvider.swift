@@ -95,6 +95,7 @@ final class GroqTranscriptionProvider {
         customTerms: [String] = [],
         language: String? = nil
     ) async throws -> TranscriptionOutcome {
+        fallbackManager.checkIfExpired()
         let fallbackWasActive = fallbackManager.isActive
 
         if let groqKey = groqKey(), !fallbackWasActive {
@@ -114,6 +115,7 @@ final class GroqTranscriptionProvider {
     }
 
     func checkGroqQuotaIfNeeded(alwaysLocalTranscription: Bool) async {
+        fallbackManager.checkIfExpired()
         guard let apiKey = groqKey() else { return }
         let shouldCheck = GroqQuotaCheckScheduler.shouldCheck(
             hasGroqKey: true,

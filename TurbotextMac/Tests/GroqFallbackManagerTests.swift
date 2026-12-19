@@ -4,6 +4,19 @@ import XCTest
 @MainActor
 final class GroqFallbackManagerTests: XCTestCase {
 
+    func testLegacyFallbackWithoutResetDoesNotPersistForever() {
+        let store = InMemoryPersistence()
+        store.set(true, forKey: "groqFallbackActive")
+        let manager = GroqFallbackManager(defaults: store)
+        XCTAssertFalse(manager.isActive)
+    }
+
+    func testMissingResetGetsRetryDeadline() {
+        let manager = GroqFallbackManager(defaults: InMemoryPersistence())
+        manager.reportRateLimitExceeded(resetAt: nil)
+        XCTAssertNotNil(manager.rateLimitResetAt)
+    }
+
     func testStartsIdleWithoutPersistedState() {
         let manager = GroqFallbackManager(defaults: InMemoryPersistence())
         XCTAssertEqual(manager.state, .idle)

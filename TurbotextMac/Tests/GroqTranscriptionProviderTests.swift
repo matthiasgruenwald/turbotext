@@ -26,6 +26,23 @@ final class GroqTranscriptionProviderTests: XCTestCase {
 
     private let dummyAudioURL = URL(fileURLWithPath: "/tmp/groq-transcription-provider-tests-dummy.m4a")
 
+    func testExpiredFallbackRetriesGroqOnNextTranscription() async throws {
+        let fallback = GroqFallbackManager(defaults: InMemoryPersistence())
+        fallback.reportRateLimitExceeded(resetAt: Date().addingTimeInterval(-1))
+        let provider = GroqTranscriptionProvider(
+            groqKey: { "gsk_test_key" },
+            groqTranscribe: { _, _, _, _ in
+                ("Groq", GroqRateLimitInfo(remainingAudioSeconds: nil, resetAt: nil))
+            },
+            openAITranscribe: { _, _, _ in XCTFail("Expected Groq"); return "" },
+            quotaManager: FakeQuotaManager(),
+            fallbackManager: fallback
+        )
+        let outcome = try await provider.transcribe(audioURL: dummyAudioURL, durationSeconds: 1)
+        XCTAssertEqual(outcome.text, "Groq")
+        XCTAssertFalse(provider.quotaUIStatus.fallbackActive)
+    }
+
     func testGroq429ActivatesFallbackOnInjectedFallbackManager() async throws {
         let fakeQuotaManager = FakeQuotaManager()
         let fallbackManager = GroqFallbackManager(defaults: InMemoryPersistence())

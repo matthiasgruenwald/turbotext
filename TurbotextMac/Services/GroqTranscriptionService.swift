@@ -202,6 +202,10 @@ enum GroqTranscriptionService {
     }
 
     private static func parseResetDate(from response: HTTPURLResponse) -> Date? {
+        if let value = response.value(forHTTPHeaderField: "retry-after"),
+           let seconds = TimeInterval(value), seconds >= 0 {
+            return Date().addingTimeInterval(seconds)
+        }
         guard let value = response.value(forHTTPHeaderField: "x-ratelimit-reset-audio") else {
             return nil
         }
