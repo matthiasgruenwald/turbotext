@@ -34,7 +34,7 @@ final class GroqFallbackManager {
         if let resetInterval = defaults.object(forKey: Keys.resetAt) as? Double {
             resetAt = Date(timeIntervalSince1970: resetInterval)
         }
-        if wasActive, let resetAt, Date() > resetAt {
+        if wasActive, resetAt == nil || Date() > resetAt! {
             state = .idle
             defaults.removeObject(forKey: Keys.fallbackActive)
             defaults.removeObject(forKey: Keys.resetAt)
@@ -54,11 +54,10 @@ final class GroqFallbackManager {
     }
 
     func reportRateLimitExceeded(resetAt: Date?) {
+        let resetAt = resetAt ?? Date().addingTimeInterval(60)
         state = .active(resetAt: resetAt)
         defaults.set(true, forKey: Keys.fallbackActive)
-        if let resetAt {
-            defaults.set(resetAt.timeIntervalSince1970, forKey: Keys.resetAt)
-        }
+        defaults.set(resetAt.timeIntervalSince1970, forKey: Keys.resetAt)
         onStateChanged?(true)
     }
 
